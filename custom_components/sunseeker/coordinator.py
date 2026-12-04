@@ -1,9 +1,9 @@
 """Sunseeker data coordinator."""
 
 import asyncio
-from dataclasses import dataclass
 import json
 import logging
+from dataclasses import dataclass
 from pathlib import Path
 
 from homeassistant.config_entries import ConfigEntry
@@ -29,9 +29,14 @@ from .sunseeker_mqtt import mqtt_update_values
 _LOGGER = logging.getLogger(__name__)
 
 
-class SunseekerDataCoordinator(DataUpdateCoordinator):  # noqa: D101
+def _version_string(value: object) -> str | None:
+    """Return a version as a string, preserving missing values."""
+    return None if value is None else str(value)
+
+
+class SunseekerDataCoordinator(DataUpdateCoordinator):
     data_loaded: bool = False
-    data_default = {
+    data_default = {  # noqa: RUF012
         "Monday": "00:00 - 00:00",
         "Tuesday": "00:00 - 00:00",
         "Wednesday": "00:00 - 00:00",
@@ -394,8 +399,8 @@ class SunseekerDataCoordinator(DataUpdateCoordinator):  # noqa: D101
                 manufacturer=self.brand,
                 serial_number=self.devicesn,
                 name=self.device.DeviceName,
-                sw_version=self.device.devicedata["data"].get("bbSv"),
-                hw_version=self.device.devicedata["data"].get("bbHv"),
+                sw_version=_version_string(self.device.devicedata["data"].get("bbSv")),
+                hw_version=_version_string(self.device.devicedata["data"].get("bbHv")),
             )
         return DeviceInfo(
             identifiers={
@@ -406,8 +411,8 @@ class SunseekerDataCoordinator(DataUpdateCoordinator):  # noqa: D101
             manufacturer=self.brand,
             serial_number=self.devicesn,
             name=self.device.DeviceName,
-            sw_version=self.device.device_firmware,
-            hw_version=self.device.base_firmware,
+            sw_version=_version_string(self.device.device_firmware),
+            hw_version=_version_string(self.device.base_firmware),
         )
 
     @property
@@ -423,7 +428,7 @@ class SunseekerDataCoordinator(DataUpdateCoordinator):  # noqa: D101
     async def _async_update_data(self):
         try:
             await self.hass.async_add_executor_job(self.data_handler.update)
-            return self.data_handler  # noqa: TRY300
+            return self.data_handler
         except Exception as ex:  # pylint: disable=broad-except  # noqa: BLE001
             _LOGGER.debug("update failed: %s", ex)
 
